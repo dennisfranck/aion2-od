@@ -436,6 +436,7 @@
 
       <button class="btn btn-sm" id="btnNotify">🔔 Alerts</button>
       <button class="btn btn-sm" id="btnOpenBackup">💾 Backup</button>
+      <a class="btn btn-sm" id="btnOpenFull" href="https://dennisfranck.github.io/aion2-od/" target="_blank" rel="noopener" title="Open standalone page">↗</a>
     </div>
   </div>
 
@@ -530,7 +531,7 @@
     <div class="panel">
       <div class="panel-title">
         <span id="calPanelTitle">📅 Basic Energy Predictive Calendar (Date + Time)</span>
-        <span style="font-size:0.74rem; color:var(--ok);" id="storageStatus">● Saved</span>
+        <span style="font-size:0.74rem; color:var(--ok);" id="storageStatus">● Auto-saved</span>
       </div>
 
       <div class="cal-controls">
@@ -605,8 +606,8 @@
 
 <script>
 (function () {
-  const STORAGE_KEY = "aion2_od_energy_v8";
-  const WIN_PREFIX = "AION2_OD_STATE::";
+  const STORAGE_KEY = "aion2_od_energy_v9";
+  const COOKIE_PREFIX = "aion2_od_c";
   const TICK_MS = 3 * 60 * 60 * 1000;
   const TICK_GAIN = 15;
   const RECHARGABLE_MAX = 2000;
@@ -657,7 +658,7 @@
       cubeOk: (cubes, space) => `<span>🧊 Cubes in inventory: <strong>+${cubes} Od</strong> • Free space in Rechargeable: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Basic Energy Predictive Calendar (Date + Time)",
       storageAuto: "● Auto-saved",
-      storageTab: "● Saved (Tab Session)",
+      storageTab: "● Memory mode (use Backup)",
       lblTargetTime: "Time:",
       btnNow: "Now",
       weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -752,7 +753,7 @@
       cubeOk: (cubes, space) => `<span>🧊 Cubos em estoque: <strong>+${cubes} Od</strong> • Espaço livre na Recarregável: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Calendário Preditivo da Energia Básica (Data + Horário)",
       storageAuto: "● Salvo automaticamente",
-      storageTab: "● Salvo na aba (F5 seguro)",
+      storageTab: "● Modo memória (use Backup)",
       lblTargetTime: "Horário:",
       btnNow: "Agora",
       weekdays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
@@ -847,7 +848,7 @@
       cubeOk: (cubes, space) => `<span>🧊 Cubos en inventario: <strong>+${cubes} Od</strong> • Espacio libre en Recargable: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Calendario Predictivo de Energía Básica (Fecha + Hora)",
       storageAuto: "● Guardado automático",
-      storageTab: "● Guardado en pestaña (F5)",
+      storageTab: "● Modo memoria (usa Respaldo)",
       lblTargetTime: "Hora:",
       btnNow: "Ahora",
       weekdays: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
@@ -990,7 +991,104 @@
     };
   }
 
-  // Persistência multi-camada: localStorage + sessionStorage + window.name (sobrevive a F5 em iframes!)
+  // Serialização compacta para Cookies Particionados (CHIPS) — sobrevive a F5 dentro do Google Sites
+  function toCompactPayload(obj) {
+    return JSON.stringify({
+      l: obj.lang,
+      a: obj.activeId,
+      m: obj.tickMode,
+      ca: obj.customAnchorMs,
+      rh: obj.reminderHoursBefore,
+      c: obj.chars.map(ch => ({
+        i: ch.id,
+        n: ch.name,
+        lv: ch.level,
+        v: ch.isVip ? 1 : 0,
+        b: ch.basicEnergy,
+        r: ch.boundEnergy,
+        c4: ch.cubes40,
+        c1: ch.cubes10,
+        u: ch.updatedAt
+      }))
+    });
+  }
+
+  function fromCompactPayload(jsonStr) {
+    const compact = JSON.parse(jsonStr);
+    if (!compact || !Array.isArray(compact.c) || compact.c.length === 0) return null;
+    const base = defaultState();
+    return Object.assign(base, {
+      lang: I18N[compact.l] ? compact.l : base.lang,
+      activeId: compact.a || compact.c[0].i,
+      tickMode: compact.m || "0",
+      customAnchorMs: compact.ca || null,
+      reminderHoursBefore: typeof compact.rh === "number" ? compact.rh : 24,
+      chars: compact.c.map(ch => ({
+        id: ch.i,
+        name: ch.n,
+        level: ch.lv || 45,
+        isVip: Boolean(ch.v),
+        basicEnergy: Number(ch.b) || 0,
+        boundEnergy: Number(ch.r) || 0,
+        cubes40: Number(ch.c4) || 0,
+        cubes10: Number(ch.c1) || 0,
+        updatedAt: Number(ch.u) || Date.now()
+      }))
+    });
+  }
+
+  function savePartitionedCookies(obj) {
+    try {
+      const encoded = encodeURIComponent(toCompactPayload(obj));
+      const chunkSize = 3200;
+      const totalChunks = Math.ceil(encoded.length / chunkSize);
+      const attrs = "; Path=/; Max-Age=31536000; SameSite=None; Secure; Partitioned";
+      const fallbackAttrs = "; Path=/; Max-Age=31536000; SameSite=None; Secure";
+
+      for (let i = 0; i < totalChunks; i++) {
+        const chunk = encoded.slice(i * chunkSize, (i + 1) * chunkSize);
+        document.cookie = `${COOKIE_PREFIX}_${i}=${chunk}${attrs}`;
+        if (!document.cookie.includes(`${COOKIE_PREFIX}_${i}=`)) {
+          document.cookie = `${COOKIE_PREFIX}_${i}=${chunk}${fallbackAttrs}`;
+        }
+      }
+      // Limpa chunks antigos excedentes
+      for (let j = totalChunks; j < 10; j++) {
+        document.cookie = `${COOKIE_PREFIX}_${j}=; Path=/; Max-Age=0; SameSite=None; Secure; Partitioned`;
+        document.cookie = `${COOKIE_PREFIX}_${j}=; Path=/; Max-Age=0; SameSite=None; Secure`;
+      }
+      return document.cookie.includes(`${COOKIE_PREFIX}_0=`);
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function loadPartitionedCookies() {
+    try {
+      if (!document.cookie) return null;
+      const parts = document.cookie.split(";").map(s => s.trim());
+      const map = {};
+      for (const p of parts) {
+        if (p.startsWith(COOKIE_PREFIX + "_")) {
+          const eq = p.indexOf("=");
+          if (eq > -1) {
+            const idx = Number(p.slice((COOKIE_PREFIX + "_").length, eq));
+            map[idx] = p.slice(eq + 1);
+          }
+        }
+      }
+      let joined = "";
+      for (let i = 0; i < 10; i++) {
+        if (map[i] !== undefined) joined += map[i];
+        else break;
+      }
+      if (!joined) return null;
+      return fromCompactPayload(decodeURIComponent(joined));
+    } catch (e) {
+      return null;
+    }
+  }
+
   function loadState() {
     const candidates = [];
 
@@ -1004,11 +1102,8 @@
       if (ss) candidates.push(JSON.parse(ss));
     } catch (e) {}
 
-    try {
-      if (typeof window.name === "string" && window.name.startsWith(WIN_PREFIX)) {
-        candidates.push(JSON.parse(window.name.slice(WIN_PREFIX.length)));
-      }
-    } catch (e) {}
+    const fromCookie = loadPartitionedCookies();
+    if (fromCookie) candidates.push(fromCookie);
 
     const valid = candidates.filter(p => p && Array.isArray(p.chars) && p.chars.length > 0);
     if (valid.length > 0) {
@@ -1038,14 +1133,14 @@
       window.sessionStorage.setItem(STORAGE_KEY, serialized);
     } catch (e) {}
 
-    // window.name sobrevive ao F5 dentro do mesmo iframe do Google Sites
-    try {
-      window.name = WIN_PREFIX + serialized;
-    } catch (e) {}
+    if (savePartitionedCookies(state)) {
+      persistentOk = true;
+    }
 
     const statusEl = document.getElementById("storageStatus");
     if (statusEl) {
       statusEl.textContent = persistentOk ? t().storageAuto : t().storageTab;
+      statusEl.style.color = persistentOk ? "var(--ok)" : "var(--warn)";
     }
   }
 
