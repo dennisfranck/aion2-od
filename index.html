@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aion 2 — Odyle Energy Manager</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #1e293b;
+      --border: #2d3b52;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-dark: #0284c7;
+      --purple: #a78bfa;
+      --vip: #f59e0b;
+      --vip-bg: rgba(245, 158, 11, 0.14);
+      --ok: #10b981;
+      --warn: #f97316;
+      --warn-bg: rgba(249, 115, 22, 0.15);
+      --danger: #ef4444;
+      --danger-bg: rgba(239, 68, 68, 0.16);
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      padding: 16px;
+    }
+
+    .container { max-width: 1140px; margin: 0 auto; }
+
+    /* Topbar */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 14px;
+    }
+    .brand h1 { font-size: 1.15rem; font-weight: 700; color: #fff; }
+    .brand p { font-size: 0.8rem; color: var(--muted); }
+    .tz-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 4px;
+      font-size: 0.74rem;
+      color: var(--accent);
+      background: rgba(56, 189, 248, 0.1);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .countdown-pill {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 0.82rem;
+    }
+    .countdown-pill strong {
+      font-variant-numeric: tabular-nums;
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+
+    /* Buttons & Inputs */
+    button, select, input, textarea {
+      font-family: inherit;
+      font-size: 0.84rem;
+      color: var(--text);
+    }
+    .btn {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      text-decoration: none;
+    }
+    .btn:hover { border-color: var(--accent); background: #263449; }
+    .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
+    .btn-primary:hover { background: #0369a1; }
+    .btn-gcal { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
+    .btn-gcal:hover { background: #1e40af; }
+    .btn-danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
+    .btn-danger.confirming { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-sm { padding: 4px 9px; font-size: 0.77rem; border-radius: 6px; }
+
+    input[type="text"], input[type="number"], input[type="time"], select, textarea {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      width: 100%;
+    }
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      background: var(--warn-bg);
+      border: 1px solid var(--warn);
+      border-radius: var(--radius);
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .alert-banner.visible { display: flex; }
+    .alert-banner.danger { background: var(--danger-bg); border-color: var(--danger); }
+    .alert-text { font-size: 0.85rem; }
+
+    /* Character Tabs */
+    .char-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .char-tab {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: 0.15s;
+    }
+    .char-tab.active {
+      border-color: var(--accent);
+      background: #162238;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .badge {
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 5px;
+      text-transform: uppercase;
+    }
+    .badge-vip { background: var(--vip-bg); color: var(--vip); border: 1px solid rgba(245,158,11,0.4); }
+    .badge-free { background: rgba(148,163,184,0.15); color: var(--muted); }
+    .dot-warn { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); display: inline-block; }
+    .dot-danger { width: 8px; height: 8px; border-radius: 50%; background: var(--danger); display: inline-block; }
+
+    /* Main Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: 375px 1fr;
+      gap: 16px;
+    }
+    @media (max-width: 900px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+    .panel-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .form-group { display: flex; flex-direction: column; gap: 4px; }
+    .form-group.full { grid-column: 1 / -1; }
+    label { font-size: 0.75rem; color: var(--muted); font-weight: 600; }
+
+    /* VIP Toggle */
+    .vip-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      background: #0f172a;
+      padding: 4px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+    }
+    .vip-opt {
+      text-align: center;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--muted);
+      border: 1px solid transparent;
+    }
+    .vip-opt.active-free { background: var(--card-2); color: #fff; border-color: var(--border); }
+    .vip-opt.active-vip { background: var(--vip-bg); color: var(--vip); border-color: var(--vip); }
+
+    /* Independent Energy Meters */
+    .meter-box {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      margin-top: 10px;
+    }
+    .meter-row { display: flex; justify-content: space-between; font-size: 0.77rem; margin-bottom: 5px; }
+    .bar-bg { height: 8px; background: #1e293b; border-radius: 999px; overflow: hidden; }
+    .bar-fill { height: 100%; background: var(--accent); transition: width 0.2s; }
+    .bar-fill.purple { background: var(--purple); }
+    .bar-fill.warn { background: var(--warn); }
+    .bar-fill.danger { background: var(--danger); }
+
+    .sub-info {
+      margin-top: 10px;
+      font-size: 0.77rem;
+      color: var(--muted);
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      background: rgba(15, 23, 42, 0.6);
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+    }
+    .sub-info span strong { color: var(--text); }
+
+    /* Calendar Controls */
+    .cal-controls {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 12px;
+    }
+    .cal-nav { display: flex; align-items: center; gap: 8px; }
+    .cal-month-label { font-weight: 700; min-width: 145px; text-align: center; text-transform: capitalize; }
+
+    .time-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    .time-box input[type="time"] { width: auto; padding: 5px 8px; }
+
+    /* Calendar Grid */
+    .weekdays, .days-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 6px;
+    }
+    .weekdays div {
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 700;
+      color: var(--muted);
+      padding-bottom: 4px;
+    }
+    .day-cell {
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      min-height: 68px;
+      padding: 6px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: 0.12s;
+    }
+    .day-cell:hover { border-color: var(--accent); }
+    .day-cell.empty { background: transparent; border-color: transparent; cursor: default; }
+    .day-cell.past { opacity: 0.42; }
+    .day-cell.selected {
+      border-color: var(--accent);
+      background: #172554;
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .day-cell.cap-day { border-color: var(--warn); }
+    .day-cell.full-day { border-color: var(--danger); }
+
+    .day-top { display: flex; justify-content: space-between; align-items: center; font-size: 0.75rem; }
+    .day-num { font-weight: 700; }
+    .tag-today { font-size: 0.64rem; background: var(--accent-dark); color: #fff; padding: 1px 4px; border-radius: 4px; }
+    .day-val { font-size: 0.81rem; font-weight: 700; color: var(--accent); }
+    .day-val.warn { color: var(--warn); }
+    .day-val.danger { color: var(--danger); }
+    .day-note { font-size: 0.65rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Forecast Card */
+    .forecast-card {
+      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+    .forecast-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    .stats-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    @media (max-width: 640px) { .stats-row { grid-template-columns: 1fr; } }
+
+    .stat-box {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+    }
+    .stat-label { font-size: 0.73rem; color: var(--muted); }
+    .stat-num { font-size: 1.12rem; font-weight: 800; margin-top: 2px; }
+    .stat-sub { font-size: 0.71rem; color: var(--muted); margin-top: 2px; }
+
+    .gcal-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(29, 78, 216, 0.14);
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .gcal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .gcal-controls select { width: auto; padding: 5px 8px; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      max-width: 480px;
+      width: 100%;
+      padding: 18px;
+    }
+    .modal h3 { margin-bottom: 8px; font-size: 1rem; }
+    .modal p { font-size: 0.82rem; color: var(--muted); margin-bottom: 10px; }
+    .sync-inputs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 10px; }
+    .modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+<div class="container">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="brand">
+      <h1 id="appTitle">⚡ Aion 2 — Odyle Energy Manager</h1>
+      <p id="appSubtitle">Basic: +15 every 3h (560 Free / 840 VIP) • Rechargeable + Cubes: 2,000 max independent</p>
+      <div class="tz-badge" id="detectedTzBadge">🌍 Detecting timezone...</div>
+    </div>
+
+    <div class="top-actions">
+      <div class="countdown-pill" id="countdownPill">
+        <span id="nextTickLabel">⏳ Next +15 Od:</span>
+        <strong id="countdownText">--:--:--</strong>
+        <span id="nextTickClock" style="color:var(--muted); font-size:0.75rem;">(--:--)</span>
+        <button class="btn btn-sm" id="btnOpenSync">⏱ Adjust</button>
+      </div>
+
+      <select id="serverRegionSelect" style="width:auto; padding:6px 8px;">
+        <option value="0" id="optRegion0">Global Server / UTC+0 (Auto TZ)</option>
+        <option value="1" id="optRegion1">Alt Cycle +1h (Auto TZ)</option>
+        <option value="2" id="optRegion2">Alt Cycle +2h (Auto TZ)</option>
+        <option value="custom" id="optRegionCustom">Manual In-Game Sync</option>
+      </select>
+
+      <select id="langSelect" style="width:auto; padding:6px 8px;" title="Language / Idioma">
+        <option value="en">🇺🇸 EN</option>
+        <option value="pt-BR">🇧🇷 PT-BR</option>
+        <option value="es">🇪🇸 ES</option>
+      </select>
+
+      <button class="btn btn-sm" id="btnNotify">🔔 Alerts</button>
+      <button class="btn btn-sm" id="btnOpenBackup">💾 Backup</button>
+    </div>
+  </div>
+
+  <!-- ALERT BANNER -->
+  <div class="alert-banner" id="alertBanner">
+    <div class="alert-text" id="alertBannerText"></div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="btn btn-gcal btn-sm" id="bannerGcalLink" target="_blank" rel="noopener">📅 Alert 1 day before (Google Calendar)</a>
+      <button class="btn btn-sm" id="bannerSelectCharBtn">View Character</button>
+    </div>
+  </div>
+
+  <!-- CHARACTER TABS -->
+  <div class="char-bar" id="charBar"></div>
+
+  <!-- MAIN GRID -->
+  <div class="grid">
+    <!-- LEFT PANEL: CHARACTER DATA -->
+    <div class="panel">
+      <div class="panel-title">
+        <span id="charPanelTitle">🧙 Character Data</span>
+        <button class="btn btn-danger btn-sm" id="btnDeleteChar">Delete</button>
+      </div>
+
+      <div class="form-grid">
+        <div class="form-group">
+          <label for="charName" id="lblCharName">Character Name</label>
+          <input type="text" id="charName" />
+        </div>
+
+        <div class="form-group">
+          <label for="charLevel" id="lblCharLevel">Level (Global: max 45)</label>
+          <input type="number" id="charLevel" min="1" max="60" value="45" />
+        </div>
+
+        <div class="form-group full">
+          <label id="lblAccountStatus">Account Status (Basic Energy Cap)</label>
+          <div class="vip-switch">
+            <div class="vip-opt" id="optFree">No VIP (560 max)</div>
+            <div class="vip-opt" id="optVip">VIP (840 max)</div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="basicEnergy" id="lblBasicEnergy">Current Basic Energy (Regen)</label>
+          <input type="number" id="basicEnergy" min="0" max="840" step="1" />
+        </div>
+
+        <div class="form-group">
+          <label for="boundEnergy" id="lblBoundEnergy">Current Rechargeable Energy</label>
+          <input type="number" id="boundEnergy" min="0" max="2000" step="1" />
+        </div>
+
+        <div class="form-group">
+          <label for="cubes40" id="lblCubes40">Energy Cubes (+40)</label>
+          <input type="number" id="cubes40" min="0" max="999" step="1" />
+        </div>
+
+        <div class="form-group">
+          <label for="cubes10" id="lblCubes10">Energy Cubes (+10)</label>
+          <input type="number" id="cubes10" min="0" max="999" step="1" />
+        </div>
+      </div>
+
+      <!-- Bar 1: Basic Energy -->
+      <div class="meter-box">
+        <div class="meter-row">
+          <span id="basicMeterTitle">⚡ Basic Energy (Regens +15/3h)</span>
+          <strong id="basicMeterLabel">0 / 840</strong>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-fill" id="basicMeterFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Bar 2: Rechargeable + Cubes -->
+      <div class="meter-box">
+        <div class="meter-row">
+          <span id="rechMeterTitle">🔮 Rechargeable + Cubes (Max 2,000)</span>
+          <strong id="rechargableMeterLabel">0 / 2000</strong>
+        </div>
+        <div class="bar-bg">
+          <div class="bar-fill purple" id="rechargableMeterFill" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Summary Info -->
+      <div class="sub-info" id="charSubInfo"></div>
+    </div>
+
+    <!-- RIGHT PANEL: PREDICTIVE CALENDAR -->
+    <div class="panel">
+      <div class="panel-title">
+        <span id="calPanelTitle">📅 Basic Energy Predictive Calendar (Date + Time)</span>
+        <span style="font-size:0.74rem; color:var(--ok);" id="storageStatus">● Saved</span>
+      </div>
+
+      <div class="cal-controls">
+        <div class="cal-nav">
+          <button class="btn btn-sm" id="btnPrevMonth">◀</button>
+          <div class="cal-month-label" id="calMonthLabel">December 2026</div>
+          <button class="btn btn-sm" id="btnNextMonth">▶</button>
+        </div>
+
+        <div class="time-box">
+          <label for="targetTime" id="lblTargetTime" style="margin:0;">Time:</label>
+          <input type="time" id="targetTime" />
+          <button class="btn btn-sm" id="btnTimeNow" data-time="now">Now</button>
+          <button class="btn btn-sm" data-time="09:00">09:00</button>
+          <button class="btn btn-sm" data-time="12:00">12:00</button>
+          <button class="btn btn-sm" data-time="18:00">18:00</button>
+          <button class="btn btn-sm" data-time="21:00">21:00</button>
+          <button class="btn btn-sm" data-time="23:59">23:59</button>
+        </div>
+      </div>
+
+      <div class="weekdays" id="weekdaysRow"></div>
+      <div class="days-grid" id="daysGrid"></div>
+
+      <!-- Selected Date/Time Forecast -->
+      <div class="forecast-card" id="forecastCard"></div>
+    </div>
+  </div>
+</div>
+
+<!-- SYNC MODAL -->
+<div class="modal-backdrop" id="syncModal">
+  <div class="modal">
+    <h3 id="syncModalTitle">⏱ Sync Timer with Game</h3>
+    <p id="syncModalDesc">By default, the timer uses your local timezone aligned to 3-hour UTC cycles. To lock it to the exact second shown in-game, enter the remaining time displayed there right now:</p>
+    <div class="sync-inputs">
+      <div>
+        <label for="syncH" id="lblSyncH">Hours (0-2)</label>
+        <input type="number" id="syncH" min="0" max="2" value="1" />
+      </div>
+      <div>
+        <label for="syncM" id="lblSyncM">Minutes (0-59)</label>
+        <input type="number" id="syncM" min="0" max="59" value="30" />
+      </div>
+      <div>
+        <label for="syncS" id="lblSyncS">Seconds (0-59)</label>
+        <input type="number" id="syncS" min="0" max="59" value="0" />
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-sm" id="btnResetAutoTz">Use Auto Timezone</button>
+      <button class="btn btn-primary btn-sm" id="btnApplySync">Apply In-Game Time</button>
+      <button class="btn btn-sm" id="btnCloseSync">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- BACKUP MODAL -->
+<div class="modal-backdrop" id="backupModal">
+  <div class="modal">
+    <h3 id="backupModalTitle">💾 Backup & Restore</h3>
+    <p id="backupModalDesc">Your data is saved automatically. Use the JSON below to export or restore your characters on another device:</p>
+    <textarea id="backupText" rows="5"></textarea>
+    <div class="modal-actions">
+      <button class="btn btn-sm" id="btnDownloadJson">⬇ Download .JSON</button>
+      <button class="btn btn-sm" id="btnCopyBackup">📋 Copy JSON</button>
+      <button class="btn btn-primary btn-sm" id="btnRestoreBackup">Restore</button>
+      <button class="btn btn-sm" id="btnCloseBackup">Close</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const STORAGE_KEY = "aion2_od_energy_v8";
+  const WIN_PREFIX = "AION2_OD_STATE::";
+  const TICK_MS = 3 * 60 * 60 * 1000;
+  const TICK_GAIN = 15;
+  const RECHARGABLE_MAX = 2000;
+
+  const I18N = {
+    "en": {
+      locale: "en-US",
+      appTitle: "⚡ Aion 2 — Odyle Energy Manager",
+      appSubtitle: "Basic: +15 every 3h (560 Free / 840 VIP) • Rechargeable + Cubes: 2,000 max independent",
+      tzDetected: (tz, utc) => `🌍 Detected timezone: ${tz} (${utc})`,
+      nextTickLabel: "⏳ Next +15 Od:",
+      btnAdjust: "⏱ Adjust",
+      optRegion0: "Global Server / UTC+0 (Auto TZ)",
+      optRegion1: "Alt Cycle +1h (Auto TZ)",
+      optRegion2: "Alt Cycle +2h (Auto TZ)",
+      optRegionCustom: "Manual In-Game Sync",
+      btnAlerts: "🔔 Alerts",
+      btnAlertsActive: "🔔 Alerts Active",
+      btnAlertsBlocked: "🔕 Blocked in Iframe",
+      btnAlertsUseGcal: "🔕 Use Google Calendar",
+      btnBackup: "💾 Backup",
+      bannerFull: (name, cap) => `🚨 <strong>${name}</strong> has reached the Basic Energy cap (<strong>${cap}/${cap}</strong>)!`,
+      bannerSoon: (name, cap, dt) => `⚠️ <strong>${name}</strong> will reach the Basic Energy cap (<strong>${cap}</strong>) on <strong>${dt}</strong>.`,
+      bannerGcalBtn: "📅 Alert 1 day before (Google Calendar)",
+      bannerViewChar: "View Character",
+      btnNewChar: "+ New Character",
+      defaultCharName: "Character 1",
+      defaultAltName: (n) => `Alt ${n}`,
+      unnamed: "Unnamed",
+      charPanelTitle: "🧙 Character Data",
+      btnDelete: "Delete",
+      btnConfirm: "Confirm?",
+      lblCharName: "Character Name",
+      placeholderName: "e.g. Main Gladiator",
+      lblCharLevel: "Level (Global: max 45)",
+      lblAccountStatus: "Account Status (Basic Energy Cap)",
+      optFree: "No VIP (560 max)",
+      optVip: "VIP (840 max)",
+      lblBasicEnergy: "Current Basic Energy (Regen)",
+      lblBoundEnergy: "Current Rechargeable Energy",
+      lblCubes40: "Energy Cubes (+40)",
+      lblCubes10: "Energy Cubes (+10)",
+      basicMeterTitle: "⚡ Basic Energy (Regens +15/3h)",
+      rechMeterTitle: "🔮 Rechargeable + Cubes (Max 2,000)",
+      capReachedNow: (cap) => `<span style="color:var(--danger);">🚨 <strong>Basic Energy at cap (${cap}/${cap})!</strong></span>`,
+      capReachAt: (cap, dt, ticks) => `<span>🕒 Basic Energy reaches <strong>${cap}</strong> on: <strong>${dt}</strong> (${ticks} cycles)</span>`,
+      cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubes (+${cubes}) + Rechargeable (${cur}) = <strong>${comb}</strong> (exceeds 2,000 cap by <strong>${over} Od</strong>!)</span>`,
+      cubeOk: (cubes, space) => `<span>🧊 Cubes in inventory: <strong>+${cubes} Od</strong> • Free space in Rechargeable: <strong>${space} Od</strong></span>`,
+      calPanelTitle: "📅 Basic Energy Predictive Calendar (Date + Time)",
+      storageAuto: "● Auto-saved",
+      storageTab: "● Saved (Tab Session)",
+      lblTargetTime: "Time:",
+      btnNow: "Now",
+      weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+      tagToday: "Today",
+      notePast: "Past",
+      noteLose: (w) => `Loses ${w} Od`,
+      noteGain: (g) => `+${g} regen`,
+      forecastTitle: (dateStr, timeStr, name) => `📊 Forecast for ${dateStr} at ${timeStr} (${name})`,
+      forecastCycles: (t) => `+${t} 3h cycles counted`,
+      statBasicLabel: "Recharged Basic Energy",
+      statBasicWaste: (w) => `⚠️ Wastes ${w} Od at cap`,
+      statBasicNoWaste: "No waste up to this time",
+      statSpendLabel: "Basic Energy to Spend Today",
+      statSpendYes: (s) => `Spend at least ${s} Od so regen doesn't cap`,
+      statSpendNo: "You can save until this date with zero waste",
+      statRechLabel: "Rechargeable + Cubes Pool",
+      statRechSub: (cur, cubes) => `Current (${cur}) + Cubes (${cubes}) • Independent from Basic`,
+      gcalTitle: "📅 Google Calendar Reminder",
+      gcalSub: (dt) => `Basic cap on <strong>${dt}</strong>:`,
+      rem24: "1 day before (24h)",
+      rem12: "12 hours before",
+      rem6: "6 hours before",
+      rem0: "At cap time",
+      btnGcal: "📅 Google Calendar",
+      syncModalTitle: "⏱ Sync Timer with Game",
+      syncModalDesc: "By default, the timer uses your local timezone aligned to 3-hour UTC cycles. To lock it to the exact second shown in-game, enter the remaining time displayed there right now:",
+      lblSyncH: "Hours (0-2)",
+      lblSyncM: "Minutes (0-59)",
+      lblSyncS: "Seconds (0-59)",
+      btnResetAutoTz: "Use Auto Timezone",
+      btnApplySync: "Apply In-Game Time",
+      btnClose: "Close",
+      backupModalTitle: "💾 Backup & Restore",
+      backupModalDesc: "Your data is saved automatically. Use the JSON below to export or restore your characters on another device:",
+      btnDownloadJson: "⬇ Download .JSON",
+      btnCopyCode: "📋 Copy JSON",
+      btnCopied: "✅ Copied!",
+      btnRestore: "Restore",
+      btnInvalidJson: "❌ Invalid JSON",
+      atWord: "at",
+      gcalEventTitle: (name) => `⚡ Aion 2: Spend Basic Odyle Energy (${name})`,
+      gcalEventDetails: (name, lvl, isVip, cap, dt) =>
+        `Character: ${name} (Lv. ${lvl} • ${isVip ? "VIP - Max 840" : "No VIP - Max 560"})\n` +
+        `Your Basic Energy will hit the ${cap} cap on ${dt}.\n` +
+        `Spend Basic Energy in-game to avoid wasting the +15 every 3 hours regeneration.`,
+      notifTitle: (name) => `Aion 2 — ${name}'s Basic Energy`,
+      notifFull: (cap) => `Basic Energy is full (${cap}/${cap})!`,
+      notifSoon: (dt) => `Basic Energy will hit the cap on ${dt}.`
+    },
+    "pt-BR": {
+      locale: "pt-BR",
+      appTitle: "⚡ Aion 2 — Gerenciador de Energia de Od",
+      appSubtitle: "Básica: +15 a cada 3h (560 Free / 840 VIP) • Recarregável + Cubos: 2.000 máx. independentes",
+      tzDetected: (tz, utc) => `🌍 Fuso detectado: ${tz} (${utc})`,
+      nextTickLabel: "⏳ Próx. +15 Od:",
+      btnAdjust: "⏱ Ajustar",
+      optRegion0: "Servidor Global / UTC+0 (Auto Fuso)",
+      optRegion1: "Ciclo Alternativo +1h (Auto Fuso)",
+      optRegion2: "Ciclo Alternativo +2h (Auto Fuso)",
+      optRegionCustom: "Sincronização Manual do Jogo",
+      btnAlerts: "🔔 Alertas",
+      btnAlertsActive: "🔔 Alertas Ativos",
+      btnAlertsBlocked: "🔕 Bloqueado no Iframe",
+      btnAlertsUseGcal: "🔕 Use Google Agenda",
+      btnBackup: "💾 Backup",
+      bannerFull: (name, cap) => `🚨 <strong>${name}</strong> atingiu o teto da Energia Básica (<strong>${cap}/${cap}</strong>)!`,
+      bannerSoon: (name, cap, dt) => `⚠️ <strong>${name}</strong> atingirá o teto da Energia Básica (<strong>${cap}</strong>) em <strong>${dt}</strong>.`,
+      bannerGcalBtn: "📅 Alertar 1 dia antes (Google Agenda)",
+      bannerViewChar: "Ver Personagem",
+      btnNewChar: "+ Novo Personagem",
+      defaultCharName: "Personagem 1",
+      defaultAltName: (n) => `Alt ${n}`,
+      unnamed: "Sem Nome",
+      charPanelTitle: "🧙 Dados do Personagem",
+      btnDelete: "Excluir",
+      btnConfirm: "Confirmar?",
+      lblCharName: "Nome do Personagem",
+      placeholderName: "Ex: Main Gladiator",
+      lblCharLevel: "Nível (Global: máx. 45)",
+      lblAccountStatus: "Status da Conta (Teto da Energia Básica)",
+      optFree: "Sem VIP (560 máx.)",
+      optVip: "Com VIP (840 máx.)",
+      lblBasicEnergy: "Energia Básica Atual (Regen.)",
+      lblBoundEnergy: "Energia Recarregável Atual",
+      lblCubes40: "Cubos de Energia (+40)",
+      lblCubes10: "Cubos de Energia (+10)",
+      basicMeterTitle: "⚡ Energia Básica (Regenera +15/3h)",
+      rechMeterTitle: "🔮 Recarregável + Cubos (Máx. 2.000)",
+      capReachedNow: (cap) => `<span style="color:var(--danger);">🚨 <strong>Energia Básica no teto (${cap}/${cap})!</strong></span>`,
+      capReachAt: (cap, dt, ticks) => `<span>🕒 Energia Básica atinge <strong>${cap}</strong> em: <strong>${dt}</strong> (${ticks} ciclos)</span>`,
+      cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubos (+${cubes}) + Recarregável (${cur}) = <strong>${comb}</strong> (excede o teto de 2.000 em <strong>${over} Od</strong>!)</span>`,
+      cubeOk: (cubes, space) => `<span>🧊 Cubos em estoque: <strong>+${cubes} Od</strong> • Espaço livre na Recarregável: <strong>${space} Od</strong></span>`,
+      calPanelTitle: "📅 Calendário Preditivo da Energia Básica (Data + Horário)",
+      storageAuto: "● Salvo automaticamente",
+      storageTab: "● Salvo na aba (F5 seguro)",
+      lblTargetTime: "Horário:",
+      btnNow: "Agora",
+      weekdays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
+      tagToday: "Hoje",
+      notePast: "Passado",
+      noteLose: (w) => `Perde ${w} Od`,
+      noteGain: (g) => `+${g} recarga`,
+      forecastTitle: (dateStr, timeStr, name) => `📊 Previsão em ${dateStr} às ${timeStr} (${name})`,
+      forecastCycles: (t) => `+${t} ciclos de 3h considerados`,
+      statBasicLabel: "Energia Básica Recarregada",
+      statBasicWaste: (w) => `⚠️ Desperdiça ${w} Od no teto`,
+      statBasicNoWaste: "Sem desperdício até este horário",
+      statSpendLabel: "Quanto Gastar de Básica Hoje",
+      statSpendYes: (s) => `Gaste ao menos ${s} Od para não travar a recarga`,
+      statSpendNo: "Pode acumular até esta data sem desperdício",
+      statRechLabel: "Reserva Recarregável + Cubos",
+      statRechSub: (cur, cubes) => `Atual (${cur}) + Cubos (${cubes}) • Independente da Básica`,
+      gcalTitle: "📅 Lembrete no Google Agenda",
+      gcalSub: (dt) => `Teto da Básica em <strong>${dt}</strong>:`,
+      rem24: "1 dia antes (24h)",
+      rem12: "12 horas antes",
+      rem6: "6 horas antes",
+      rem0: "Na hora do limite",
+      btnGcal: "📅 Google Agenda",
+      syncModalTitle: "⏱ Sincronizar Cronômetro com o Jogo",
+      syncModalDesc: "Por padrão, o relógio usa automaticamente o seu fuso horário local alinhado aos ciclos UTC de 3 horas. Caso queira cravar no segundo exato que aparece no jogo, informe quanto tempo falta lá agora:",
+      lblSyncH: "Horas (0-2)",
+      lblSyncM: "Minutos (0-59)",
+      lblSyncS: "Segundos (0-59)",
+      btnResetAutoTz: "Usar Fuso Automático",
+      btnApplySync: "Aplicar Tempo do Jogo",
+      btnClose: "Fechar",
+      backupModalTitle: "💾 Backup e Restauração",
+      backupModalDesc: "Seus dados ficam salvos automaticamente. Use o JSON abaixo para exportar ou restaurar seus personagens em outro dispositivo:",
+      btnDownloadJson: "⬇ Baixar .JSON",
+      btnCopyCode: "📋 Copiar JSON",
+      btnCopied: "✅ Copiado!",
+      btnRestore: "Restaurar",
+      btnInvalidJson: "❌ JSON Inválido",
+      atWord: "às",
+      gcalEventTitle: (name) => `⚡ Aion 2: Gastar Energia Básica de Od (${name})`,
+      gcalEventDetails: (name, lvl, isVip, cap, dt) =>
+        `Personagem: ${name} (Nv. ${lvl} • ${isVip ? "Com VIP - Máx 840" : "Sem VIP - Máx 560"})\n` +
+        `Sua Energia Básica atingirá o teto de ${cap} em ${dt}.\n` +
+        `Gaste Energia Básica para não perder a regeneração de +15 a cada 3 horas.`,
+      notifTitle: (name) => `Aion 2 — Energia Básica de ${name}`,
+      notifFull: (cap) => `Energia Básica cheia (${cap}/${cap})!`,
+      notifSoon: (dt) => `Energia Básica atingirá o teto em ${dt}.`
+    },
+    "es": {
+      locale: "es-ES",
+      appTitle: "⚡ Aion 2 — Gestor de Energía de Od",
+      appSubtitle: "Básica: +15 cada 3h (560 Free / 840 VIP) • Recargable + Cubos: 2.000 máx. independientes",
+      tzDetected: (tz, utc) => `🌍 Zona horaria detectada: ${tz} (${utc})`,
+      nextTickLabel: "⏳ Próx. +15 Od:",
+      btnAdjust: "⏱ Ajustar",
+      optRegion0: "Servidor Global / UTC+0 (Auto Zona)",
+      optRegion1: "Ciclo Alternativo +1h (Auto Zona)",
+      optRegion2: "Ciclo Alternativo +2h (Auto Zona)",
+      optRegionCustom: "Sincronización Manual del Juego",
+      btnAlerts: "🔔 Alertas",
+      btnAlertsActive: "🔔 Alertas Activas",
+      btnAlertsBlocked: "🔕 Bloqueado en Iframe",
+      btnAlertsUseGcal: "🔕 Usa Google Calendar",
+      btnBackup: "💾 Respaldo",
+      bannerFull: (name, cap) => `🚨 <strong>${name}</strong> alcanzó el límite de Energía Básica (<strong>${cap}/${cap}</strong>)!`,
+      bannerSoon: (name, cap, dt) => `⚠️ <strong>${name}</strong> alcanzará el límite de Energía Básica (<strong>${cap}</strong>) el <strong>${dt}</strong>.`,
+      bannerGcalBtn: "📅 Alertar 1 día antes (Google Calendar)",
+      bannerViewChar: "Ver Personaje",
+      btnNewChar: "+ Nuevo Personaje",
+      defaultCharName: "Personaje 1",
+      defaultAltName: (n) => `Alt ${n}`,
+      unnamed: "Sin Nombre",
+      charPanelTitle: "🧙 Datos del Personaje",
+      btnDelete: "Eliminar",
+      btnConfirm: "¿Confirmar?",
+      lblCharName: "Nombre del Personaje",
+      placeholderName: "Ej: Main Gladiator",
+      lblCharLevel: "Nivel (Global: máx. 45)",
+      lblAccountStatus: "Estado de la Cuenta (Límite Energía Básica)",
+      optFree: "Sin VIP (560 máx.)",
+      optVip: "Con VIP (840 máx.)",
+      lblBasicEnergy: "Energía Básica Actual (Regen.)",
+      lblBoundEnergy: "Energía Recargable Actual",
+      lblCubes40: "Cubos de Energía (+40)",
+      lblCubes10: "Cubos de Energía (+10)",
+      basicMeterTitle: "⚡ Energía Básica (Regenera +15/3h)",
+      rechMeterTitle: "🔮 Recargable + Cubos (Máx. 2.000)",
+      capReachedNow: (cap) => `<span style="color:var(--danger);">🚨 <strong>¡Energía Básica al máximo (${cap}/${cap})!</strong></span>`,
+      capReachAt: (cap, dt, ticks) => `<span>🕒 Energía Básica alcanza <strong>${cap}</strong> el: <strong>${dt}</strong> (${ticks} ciclos)</span>`,
+      cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubos (+${cubes}) + Recargable (${cur}) = <strong>${comb}</strong> (¡supera el límite de 2.000 por <strong>${over} Od</strong>!)</span>`,
+      cubeOk: (cubes, space) => `<span>🧊 Cubos en inventario: <strong>+${cubes} Od</strong> • Espacio libre en Recargable: <strong>${space} Od</strong></span>`,
+      calPanelTitle: "📅 Calendario Predictivo de Energía Básica (Fecha + Hora)",
+      storageAuto: "● Guardado automático",
+      storageTab: "● Guardado en pestaña (F5)",
+      lblTargetTime: "Hora:",
+      btnNow: "Ahora",
+      weekdays: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+      tagToday: "Hoy",
+      notePast: "Pasado",
+      noteLose: (w) => `Pierde ${w} Od`,
+      noteGain: (g) => `+${g} recarga`,
+      forecastTitle: (dateStr, timeStr, name) => `📊 Pronóstico el ${dateStr} a las ${timeStr} (${name})`,
+      forecastCycles: (t) => `+${t} ciclos de 3h considerados`,
+      statBasicLabel: "Energía Básica Recargada",
+      statBasicWaste: (w) => `⚠️ Desperdicia ${w} Od en el límite`,
+      statBasicNoWaste: "Sin desperdicio hasta esta hora",
+      statSpendLabel: "Cuánto Gastar de Básica Hoy",
+      statSpendYes: (s) => `Gasta al menos ${s} Od para no frenar la recarga`,
+      statSpendNo: "Puedes acumular hasta esta fecha sin desperdicio",
+      statRechLabel: "Reserva Recargable + Cubos",
+      statRechSub: (cur, cubes) => `Actual (${cur}) + Cubos (${cubes}) • Independiente de la Básica`,
+      gcalTitle: "📅 Recordatorio en Google Calendar",
+      gcalSub: (dt) => `Límite de Básica el <strong>${dt}</strong>:`,
+      rem24: "1 día antes (24h)",
+      rem12: "12 horas antes",
+      rem6: "6 horas antes",
+      rem0: "A la hora del límite",
+      btnGcal: "📅 Google Calendar",
+      syncModalTitle: "⏱ Sincronizar Temporizador con el Juego",
+      syncModalDesc: "Por defecto, el reloj usa tu zona horaria local alineada a ciclos UTC de 3 horas. Para fijarlo al segundo exacto del juego, ingresa el tiempo restante que ves allí ahora:",
+      lblSyncH: "Horas (0-2)",
+      lblSyncM: "Minutos (0-59)",
+      lblSyncS: "Segundos (0-59)",
+      btnResetAutoTz: "Usar Zona Automática",
+      btnApplySync: "Aplicar Tiempo del Juego",
+      btnClose: "Cerrar",
+      backupModalTitle: "💾 Respaldo y Restauración",
+      backupModalDesc: "Tus datos se guardan automáticamente. Usa el JSON de abajo para exportar o restaurar tus personajes en otro dispositivo:",
+      btnDownloadJson: "⬇ Descargar .JSON",
+      btnCopyCode: "📋 Copiar JSON",
+      btnCopied: "✅ ¡Copiado!",
+      btnRestore: "Restaurar",
+      btnInvalidJson: "❌ JSON Inválido",
+      atWord: "a las",
+      gcalEventTitle: (name) => `⚡ Aion 2: Gastar Energía Básica de Od (${name})`,
+      gcalEventDetails: (name, lvl, isVip, cap, dt) =>
+        `Personaje: ${name} (Nv. ${lvl} • ${isVip ? "Con VIP - Máx 840" : "Sin VIP - Máx 560"})\n` +
+        `Tu Energía Básica alcanzará el límite de ${cap} el ${dt}.\n` +
+        `Gasta Energía Básica en el juego para no desperdiciar la regeneración de +15 cada 3 horas.`,
+      notifTitle: (name) => `Aion 2 — Energía Básica de ${name}`,
+      notifFull: (cap) => `¡Energía Básica llena (${cap}/${cap})!`,
+      notifSoon: (dt) => `Energía Básica alcanzará el límite el ${dt}.`
+    }
+  };
+
+  function detectBrowserLang() {
+    const langs = (navigator.languages && navigator.languages.length)
+      ? navigator.languages
+      : [navigator.language || navigator.userLanguage || "en"];
+    for (const l of langs) {
+      const lower = String(l).toLowerCase();
+      if (lower.startsWith("pt")) return "pt-BR";
+      if (lower.startsWith("es")) return "es";
+      if (lower.startsWith("en")) return "en";
+    }
+    return "en";
+  }
+
+  let deleteConfirmTimeout = null;
+  let alertTargetCharId = null;
+
+  function pad2(n) { return String(n).padStart(2, "0"); }
+
+  function toDateKey(d) {
+    return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+  }
+
+  function toTimeStr(d) {
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function t() {
+    return I18N[state.lang] || I18N["en"];
+  }
+
+  function formatDateShort(d) {
+    if (state.lang === "en") return `${pad2(d.getMonth() + 1)}/${pad2(d.getDate())}`;
+    return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}`;
+  }
+
+  function formatDateFull(y, m, d) {
+    if (state.lang === "en") return `${pad2(m)}/${pad2(d)}/${y}`;
+    return `${pad2(d)}/${pad2(m)}/${y}`;
+  }
+
+  function formatDateTime(d) {
+    return `${formatDateShort(d)} ${t().atWord} ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function getBasicMaxCap(isVip) {
+    return isVip ? 840 : 560;
+  }
+
+  function getDetectedTimezoneInfo() {
+    let tzName = "Local";
+    try {
+      tzName = Intl.DateTimeFormat().resolvedOptions().timeZone || "Local";
+    } catch (e) {}
+    const offsetMin = -new Date().getTimezoneOffset();
+    const sign = offsetMin >= 0 ? "+" : "-";
+    const absH = Math.floor(Math.abs(offsetMin) / 60);
+    const absM = Math.abs(offsetMin) % 60;
+    const utcStr = absM > 0 ? `UTC${sign}${absH}:${pad2(absM)}` : `UTC${sign}${absH}`;
+    return { tzName, utcStr };
+  }
+
+  function defaultState() {
+    const now = new Date();
+    const detectedLang = detectBrowserLang();
+    return {
+      lang: detectedLang,
+      activeId: "char-1",
+      tickMode: "0",
+      customAnchorMs: null,
+      selectedDate: toDateKey(now),
+      selectedTime: toTimeStr(now),
+      viewYear: now.getFullYear(),
+      viewMonth: now.getMonth(),
+      reminderHoursBefore: 24,
+      notifiedMap: {},
+      chars: [
+        {
+          id: "char-1",
+          name: I18N[detectedLang].defaultCharName,
+          level: 45,
+          isVip: true,
+          basicEnergy: 420,
+          boundEnergy: 350,
+          cubes40: 5,
+          cubes10: 10,
+          updatedAt: Date.now()
+        }
+      ]
+    };
+  }
+
+  // Persistência multi-camada: localStorage + sessionStorage + window.name (sobrevive a F5 em iframes!)
+  function loadState() {
+    const candidates = [];
+
+    try {
+      const ls = window.localStorage.getItem(STORAGE_KEY);
+      if (ls) candidates.push(JSON.parse(ls));
+    } catch (e) {}
+
+    try {
+      const ss = window.sessionStorage.getItem(STORAGE_KEY);
+      if (ss) candidates.push(JSON.parse(ss));
+    } catch (e) {}
+
+    try {
+      if (typeof window.name === "string" && window.name.startsWith(WIN_PREFIX)) {
+        candidates.push(JSON.parse(window.name.slice(WIN_PREFIX.length)));
+      }
+    } catch (e) {}
+
+    const valid = candidates.filter(p => p && Array.isArray(p.chars) && p.chars.length > 0);
+    if (valid.length > 0) {
+      valid.sort((a, b) => {
+        const maxA = Math.max(...a.chars.map(c => c.updatedAt || 0));
+        const maxB = Math.max(...b.chars.map(c => c.updatedAt || 0));
+        return maxB - maxA;
+      });
+      const chosen = Object.assign(defaultState(), valid[0]);
+      if (!I18N[chosen.lang]) chosen.lang = detectBrowserLang();
+      return chosen;
+    }
+
+    return defaultState();
+  }
+
+  function saveState() {
+    const serialized = JSON.stringify(state);
+    let persistentOk = false;
+
+    try {
+      window.localStorage.setItem(STORAGE_KEY, serialized);
+      persistentOk = true;
+    } catch (e) {}
+
+    try {
+      window.sessionStorage.setItem(STORAGE_KEY, serialized);
+    } catch (e) {}
+
+    // window.name sobrevive ao F5 dentro do mesmo iframe do Google Sites
+    try {
+      window.name = WIN_PREFIX + serialized;
+    } catch (e) {}
+
+    const statusEl = document.getElementById("storageStatus");
+    if (statusEl) {
+      statusEl.textContent = persistentOk ? t().storageAuto : t().storageTab;
+    }
+  }
+
+  let state = loadState();
+
+  function getActiveChar() {
+    return state.chars.find(c => c.id === state.activeId) || state.chars[0];
+  }
+
+  function getNextTickTimestamp(fromMs) {
+    if (state.tickMode === "custom" && state.customAnchorMs) {
+      const diff = fromMs - state.customAnchorMs;
+      const steps = Math.floor(diff / TICK_MS) + 1;
+      return state.customAnchorMs + steps * TICK_MS;
+    }
+    const offsetHours = Number(state.tickMode) || 0;
+    const offsetMs = offsetHours * 3600 * 1000;
+    const shifted = fromMs - offsetMs;
+    const nextShifted = (Math.floor(shifted / TICK_MS) + 1) * TICK_MS;
+    return nextShifted + offsetMs;
+  }
+
+  function countTicksBetween(startMs, endMs) {
+    if (endMs <= startMs) return 0;
+    const firstTick = getNextTickTimestamp(startMs);
+    if (endMs < firstTick) return 0;
+    return Math.floor((endMs - firstTick) / TICK_MS) + 1;
+  }
+
+  function simulateBasicEnergy(char, targetMs) {
+    const nowMs = Date.now();
+    const basicCap = getBasicMaxCap(char.isVip);
+    const savedBasic = Math.max(0, Number(char.basicEnergy) || 0);
+
+    const ticksSinceUpdate = countTicksBetween(char.updatedAt || nowMs, nowMs);
+    const currentBasic = Math.min(basicCap, savedBasic + ticksSinceUpdate * TICK_GAIN);
+
+    const ticksFuture = countTicksBetween(nowMs, targetMs);
+    const rawProjected = currentBasic + ticksFuture * TICK_GAIN;
+    const projectedBasic = Math.min(basicCap, rawProjected);
+    const wastedBasic = Math.max(0, rawProjected - basicCap);
+
+    const missingToCap = Math.max(0, basicCap - currentBasic);
+    const ticksToCap = missingToCap === 0 ? 0 : Math.ceil(missingToCap / TICK_GAIN);
+    let capTimestamp = nowMs;
+    if (ticksToCap > 0) {
+      const firstTick = getNextTickTimestamp(nowMs);
+      capTimestamp = firstTick + (ticksToCap - 1) * TICK_MS;
+    }
+
+    return {
+      basicCap,
+      currentBasic,
+      ticksFuture,
+      projectedBasic,
+      wastedBasic,
+      mustSpendBasic: wastedBasic,
+      ticksToCap,
+      capTimestamp
+    };
+  }
+
+  function calcRechargablePool(char) {
+    const currentRechargable = Math.max(0, Number(char.boundEnergy) || 0);
+    const c40 = Math.max(0, Number(char.cubes40) || 0);
+    const c10 = Math.max(0, Number(char.cubes10) || 0);
+    const cubesTotal = c40 * 40 + c10 * 10;
+    const combined = currentRechargable + cubesTotal;
+    const overflow = Math.max(0, combined - RECHARGABLE_MAX);
+    const spaceLeft = Math.max(0, RECHARGABLE_MAX - currentRechargable);
+    return {
+      currentRechargable,
+      cubesTotal,
+      combined,
+      cappedCombined: Math.min(RECHARGABLE_MAX, combined),
+      overflow,
+      spaceLeft
+    };
+  }
+
+  function buildGoogleCalendarUrl(char, capTimestamp, hoursBefore) {
+    const reminderMs = Math.max(Date.now() + 5 * 60 * 1000, capTimestamp - hoursBefore * 3600 * 1000);
+    const start = new Date(reminderMs);
+    const end = new Date(reminderMs + 30 * 60 * 1000);
+
+    const fmt = (d) =>
+      d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + "T" +
+      pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + "Z";
+
+    const basicCap = getBasicMaxCap(char.isVip);
+    const dtStr = formatDateTime(new Date(capTimestamp));
+    const title = t().gcalEventTitle(char.name);
+    const details = t().gcalEventDetails(char.name, char.level, char.isVip, basicCap, dtStr);
+
+    const params = new URLSearchParams({
+      action: "TEMPLATE",
+      text: title,
+      dates: `${fmt(start)}/${fmt(end)}`,
+      details: details
+    });
+
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function downloadICS(char, capTimestamp, hoursBefore) {
+    const reminderMs = Math.max(Date.now() + 5 * 60 * 1000, capTimestamp - hoursBefore * 3600 * 1000);
+    const start = new Date(reminderMs);
+    const end = new Date(reminderMs + 30 * 60 * 1000);
+    const fmt = (d) =>
+      d.getUTCFullYear() + pad2(d.getUTCMonth() + 1) + pad2(d.getUTCDate()) + "T" +
+      pad2(d.getUTCHours()) + pad2(d.getUTCMinutes()) + pad2(d.getUTCSeconds()) + "Z";
+
+    const dtStr = formatDateTime(new Date(capTimestamp));
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Aion2 Od Energy Manager//EN",
+      "BEGIN:VEVENT",
+      `UID:aion2-od-${char.id}-${Date.now()}@odmanager`,
+      `DTSTAMP:${fmt(new Date())}`,
+      `DTSTART:${fmt(start)}`,
+      `DTEND:${fmt(end)}`,
+      `SUMMARY:${t().gcalEventTitle(char.name)}`,
+      `DESCRIPTION:${t().gcalEventDetails(char.name, char.level, char.isVip, getBasicMaxCap(char.isVip), dtStr).replace(/\n/g, "\\n")}`,
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `od-alert-${char.name.toLowerCase().replace(/\s+/g, "-")}.ics`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function applyStaticTranslations() {
+    const tr = t();
+    document.documentElement.lang = state.lang;
+    document.title = tr.appTitle.replace(/^⚡\s*/, "");
+
+    document.getElementById("appTitle").textContent = tr.appTitle;
+    document.getElementById("appSubtitle").textContent = tr.appSubtitle;
+    document.getElementById("nextTickLabel").textContent = tr.nextTickLabel;
+    document.getElementById("btnOpenSync").textContent = tr.btnAdjust;
+
+    document.getElementById("optRegion0").textContent = tr.optRegion0;
+    document.getElementById("optRegion1").textContent = tr.optRegion1;
+    document.getElementById("optRegion2").textContent = tr.optRegion2;
+    document.getElementById("optRegionCustom").textContent = tr.optRegionCustom;
+
+    document.getElementById("btnNotify").textContent = tr.btnAlerts;
+    document.getElementById("btnOpenBackup").textContent = tr.btnBackup;
+    document.getElementById("bannerGcalLink").textContent = tr.bannerGcalBtn;
+    document.getElementById("bannerSelectCharBtn").textContent = tr.bannerViewChar;
+
+    document.getElementById("charPanelTitle").textContent = tr.charPanelTitle;
+    const delBtn = document.getElementById("btnDeleteChar");
+    delBtn.textContent = delBtn.classList.contains("confirming") ? tr.btnConfirm : tr.btnDelete;
+
+    document.getElementById("lblCharName").textContent = tr.lblCharName;
+    document.getElementById("charName").placeholder = tr.placeholderName;
+    document.getElementById("lblCharLevel").textContent = tr.lblCharLevel;
+    document.getElementById("lblAccountStatus").textContent = tr.lblAccountStatus;
+    document.getElementById("optFree").textContent = tr.optFree;
+    document.getElementById("optVip").textContent = tr.optVip;
+    document.getElementById("lblBasicEnergy").textContent = tr.lblBasicEnergy;
+    document.getElementById("lblBoundEnergy").textContent = tr.lblBoundEnergy;
+    document.getElementById("lblCubes40").textContent = tr.lblCubes40;
+    document.getElementById("lblCubes10").textContent = tr.lblCubes10;
+
+    document.getElementById("basicMeterTitle").textContent = tr.basicMeterTitle;
+    document.getElementById("rechMeterTitle").textContent = tr.rechMeterTitle;
+
+    document.getElementById("calPanelTitle").textContent = tr.calPanelTitle;
+    document.getElementById("lblTargetTime").textContent = tr.lblTargetTime;
+    document.getElementById("btnTimeNow").textContent = tr.btnNow;
+
+    const wdRow = document.getElementById("weekdaysRow");
+    wdRow.innerHTML = tr.weekdays.map(w => `<div>${w}</div>`).join("");
+
+    document.getElementById("syncModalTitle").textContent = tr.syncModalTitle;
+    document.getElementById("syncModalDesc").textContent = tr.syncModalDesc;
+    document.getElementById("lblSyncH").textContent = tr.lblSyncH;
+    document.getElementById("lblSyncM").textContent = tr.lblSyncM;
+    document.getElementById("lblSyncS").textContent = tr.lblSyncS;
+    document.getElementById("btnResetAutoTz").textContent = tr.btnResetAutoTz;
+    document.getElementById("btnApplySync").textContent = tr.btnApplySync;
+    document.getElementById("btnCloseSync").textContent = tr.btnClose;
+
+    document.getElementById("backupModalTitle").textContent = tr.backupModalTitle;
+    document.getElementById("backupModalDesc").textContent = tr.backupModalDesc;
+    document.getElementById("btnDownloadJson").textContent = tr.btnDownloadJson;
+    document.getElementById("btnCopyBackup").textContent = tr.btnCopyCode;
+    document.getElementById("btnRestoreBackup").textContent = tr.btnRestore;
+    document.getElementById("btnCloseBackup").textContent = tr.btnClose;
+  }
+
+  function checkAllCharactersAlerts() {
+    const now = Date.now();
+    let urgentChar = null;
+    let urgentSim = null;
+
+    for (const c of state.chars) {
+      const sim = simulateBasicEnergy(c, now);
+      const hoursLeft = (sim.capTimestamp - now) / (3600 * 1000);
+      if (hoursLeft <= 24) {
+        if (!urgentSim || sim.capTimestamp < urgentSim.capTimestamp) {
+          urgentChar = c;
+          urgentSim = sim;
+        }
+      }
+    }
+
+    const banner = document.getElementById("alertBanner");
+    if (urgentChar && urgentSim) {
+      alertTargetCharId = urgentChar.id;
+      const isFull = urgentSim.ticksToCap === 0;
+      const dtStr = formatDateTime(new Date(urgentSim.capTimestamp));
+      banner.className = "alert-banner visible" + (isFull ? " danger" : "");
+      document.getElementById("alertBannerText").innerHTML = isFull
+        ? t().bannerFull(escapeHtml(urgentChar.name), urgentSim.basicCap)
+        : t().bannerSoon(escapeHtml(urgentChar.name), urgentSim.basicCap, dtStr);
+      document.getElementById("bannerGcalLink").href = buildGoogleCalendarUrl(urgentChar, urgentSim.capTimestamp, 24);
+
+      const notifyKey = `${urgentChar.id}_${Math.floor(urgentSim.capTimestamp / TICK_MS)}`;
+      if (!state.notifiedMap[notifyKey] && "Notification" in window && Notification.permission === "granted") {
+        try {
+          new Notification(t().notifTitle(urgentChar.name), {
+            body: isFull ? t().notifFull(urgentSim.basicCap) : t().notifSoon(dtStr)
+          });
+          state.notifiedMap[notifyKey] = true;
+          saveState();
+        } catch (e) {}
+      }
+    } else {
+      banner.className = "alert-banner";
+    }
+  }
+
+  function renderCharBar() {
+    const bar = document.getElementById("charBar");
+    bar.innerHTML = "";
+    const now = Date.now();
+
+    state.chars.forEach(c => {
+      const sim = simulateBasicEnergy(c, now);
+      const hoursLeft = (sim.capTimestamp - now) / (3600 * 1000);
+      const tab = document.createElement("div");
+      tab.className = "char-tab" + (c.id === state.activeId ? " active" : "");
+
+      let dotHtml = "";
+      if (sim.ticksToCap === 0) dotHtml = `<span class="dot-danger"></span>`;
+      else if (hoursLeft <= 24) dotHtml = `<span class="dot-warn"></span>`;
+
+      tab.innerHTML = `
+        ${dotHtml}
+        <strong>${escapeHtml(c.name)}</strong>
+        <span style="font-size:0.75rem; color:var(--muted);">Lv.${c.level}</span>
+        <span class="badge ${c.isVip ? "badge-vip" : "badge-free"}">${c.isVip ? "VIP" : "FREE"}</span>
+      `;
+      tab.addEventListener("click", () => {
+        state.activeId = c.id;
+        resetDeleteBtn();
+        saveState();
+        renderAll();
+      });
+      bar.appendChild(tab);
+    });
+
+    const addBtn = document.createElement("button");
+    addBtn.className = "btn btn-primary btn-sm";
+    addBtn.textContent = t().btnNewChar;
+    addBtn.addEventListener("click", () => {
+      const newId = "char-" + Date.now();
+      state.chars.push({
+        id: newId,
+        name: t().defaultAltName(state.chars.length + 1),
+        level: 45,
+        isVip: false,
+        basicEnergy: 0,
+        boundEnergy: 0,
+        cubes40: 0,
+        cubes10: 0,
+        updatedAt: Date.now()
+      });
+      state.activeId = newId;
+      saveState();
+      renderAll();
+    });
+    bar.appendChild(addBtn);
+  }
+
+  function renderCharForm() {
+    const c = getActiveChar();
+    const sim = simulateBasicEnergy(c, Date.now());
+    const pool = calcRechargablePool(c);
+
+    document.getElementById("charName").value = c.name;
+    document.getElementById("charLevel").value = c.level;
+    document.getElementById("basicEnergy").value = sim.currentBasic;
+    document.getElementById("boundEnergy").value = pool.currentRechargable;
+    document.getElementById("cubes40").value = c.cubes40;
+    document.getElementById("cubes10").value = c.cubes10;
+
+    document.getElementById("optFree").className = "vip-opt" + (!c.isVip ? " active-free" : "");
+    document.getElementById("optVip").className = "vip-opt" + (c.isVip ? " active-vip" : "");
+
+    const basicPct = Math.min(100, Math.round((sim.currentBasic / sim.basicCap) * 100));
+    document.getElementById("basicMeterLabel").textContent = `${sim.currentBasic} / ${sim.basicCap} (${basicPct}%)`;
+    const basicFill = document.getElementById("basicMeterFill");
+    basicFill.style.width = basicPct + "%";
+    basicFill.className = "bar-fill" + (basicPct >= 100 ? " danger" : basicPct >= 80 ? " warn" : "");
+
+    const rechPct = Math.min(100, Math.round((pool.combined / RECHARGABLE_MAX) * 100));
+    document.getElementById("rechargableMeterLabel").textContent = `${pool.combined} / ${RECHARGABLE_MAX}`;
+    const rechFill = document.getElementById("rechargableMeterFill");
+    rechFill.style.width = rechPct + "%";
+    rechFill.className = "bar-fill purple" + (pool.overflow > 0 ? " danger" : rechPct >= 85 ? " warn" : "");
+
+    const capInfoText = sim.ticksToCap === 0
+      ? t().capReachedNow(sim.basicCap)
+      : t().capReachAt(sim.basicCap, formatDateTime(new Date(sim.capTimestamp)), sim.ticksToCap);
+
+    const cubeStatusText = pool.overflow > 0
+      ? t().cubeOverflow(pool.cubesTotal, pool.currentRechargable, pool.combined, pool.overflow)
+      : t().cubeOk(pool.cubesTotal, pool.spaceLeft);
+
+    document.getElementById("charSubInfo").innerHTML = `
+      ${capInfoText}
+      ${cubeStatusText}
+    `;
+  }
+
+  function renderCalendarAndForecast() {
+    const c = getActiveChar();
+    const year = state.viewYear;
+    const month = state.viewMonth;
+    const tr = t();
+
+    const monthName = new Date(year, month, 1).toLocaleDateString(tr.locale, { month: "long", year: "numeric" });
+    document.getElementById("calMonthLabel").textContent = monthName;
+    document.getElementById("targetTime").value = state.selectedTime;
+
+    const grid = document.getElementById("daysGrid");
+    grid.innerHTML = "";
+
+    const firstDayWeek = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const today = new Date();
+    const todayKey = toDateKey(today);
+    const [selH, selM] = (state.selectedTime || "12:00").split(":").map(Number);
+
+    for (let i = 0; i < firstDayWeek; i++) {
+      const empty = document.createElement("div");
+      empty.className = "day-cell empty";
+      grid.appendChild(empty);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const cellDate = new Date(year, month, day, selH || 0, selM || 0, 0, 0);
+      const cellKey = toDateKey(cellDate);
+      const isPast = cellKey < todayKey;
+      const isSelected = cellKey === state.selectedDate;
+      const isToday = cellKey === todayKey;
+
+      const sim = simulateBasicEnergy(c, cellDate.getTime());
+      const cell = document.createElement("div");
+
+      let extraClass = "";
+      if (isPast) extraClass += " past";
+      if (isSelected) extraClass += " selected";
+      if (!isPast && sim.wastedBasic > 0) extraClass += " full-day";
+      else if (!isPast && sim.projectedBasic >= sim.basicCap * 0.85) extraClass += " cap-day";
+
+      cell.className = "day-cell" + extraClass;
+
+      const valClass = !isPast && sim.wastedBasic > 0 ? "danger" : (!isPast && sim.projectedBasic >= sim.basicCap * 0.85 ? "warn" : "");
+      const noteText = isPast
+        ? tr.notePast
+        : sim.wastedBasic > 0
+          ? tr.noteLose(sim.wastedBasic)
+          : tr.noteGain(sim.ticksFuture * TICK_GAIN);
+
+      cell.innerHTML = `
+        <div class="day-top">
+          <span class="day-num">${day}</span>
+          ${isToday ? `<span class="tag-today">${tr.tagToday}</span>` : ""}
+        </div>
+        <div class="day-val ${valClass}">${isPast ? "—" : `${sim.projectedBasic}/${sim.basicCap}`}</div>
+        <div class="day-note">${noteText}</div>
+      `;
+
+      cell.addEventListener("click", () => {
+        state.selectedDate = cellKey;
+        saveState();
+        renderCalendarAndForecast();
+      });
+
+      grid.appendChild(cell);
+    }
+
+    const [sy, sm, sd] = state.selectedDate.split("-").map(Number);
+    const targetDateObj = new Date(sy, sm - 1, sd, selH || 0, selM || 0, 0, 0);
+    const sim = simulateBasicEnergy(c, targetDateObj.getTime());
+    const pool = calcRechargablePool(c);
+    const gcalUrl = buildGoogleCalendarUrl(c, sim.capTimestamp, state.reminderHoursBefore);
+    const fullDateFormatted = formatDateFull(sy, sm, sd);
+
+    document.getElementById("forecastCard").innerHTML = `
+      <div class="forecast-header">
+        <strong>${tr.forecastTitle(fullDateFormatted, state.selectedTime, escapeHtml(c.name))}</strong>
+        <span style="font-size:0.75rem; color:var(--muted);">${tr.forecastCycles(sim.ticksFuture)}</span>
+      </div>
+
+      <div class="stats-row">
+        <div class="stat-box">
+          <div class="stat-label">${tr.statBasicLabel}</div>
+          <div class="stat-num" style="color:${sim.wastedBasic > 0 ? "var(--danger)" : "var(--accent)"};">
+            ${sim.projectedBasic} <span style="font-size:0.8rem; color:var(--muted);">/ ${sim.basicCap}</span>
+          </div>
+          <div class="stat-sub">${sim.wastedBasic > 0 ? tr.statBasicWaste(sim.wastedBasic) : tr.statBasicNoWaste}</div>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-label">${tr.statSpendLabel}</div>
+          <div class="stat-num" style="color:${sim.mustSpendBasic > 0 ? "var(--warn)" : "var(--ok)"};">
+            ${sim.mustSpendBasic > 0 ? `${sim.mustSpendBasic} Od` : "0 Od"}
+          </div>
+          <div class="stat-sub">${sim.mustSpendBasic > 0 ? tr.statSpendYes(sim.mustSpendBasic) : tr.statSpendNo}</div>
+        </div>
+
+        <div class="stat-box">
+          <div class="stat-label">${tr.statRechLabel}</div>
+          <div class="stat-num" style="color:var(--purple);">
+            ${pool.cappedCombined} <span style="font-size:0.8rem; color:var(--muted);">/ ${RECHARGABLE_MAX}</span>
+          </div>
+          <div class="stat-sub">${tr.statRechSub(pool.currentRechargable, pool.cubesTotal)}</div>
+        </div>
+      </div>
+
+      <div class="gcal-bar">
+        <div style="font-size:0.79rem;">
+          <strong>${tr.gcalTitle}</strong><br/>
+          <span style="color:var(--muted);">${tr.gcalSub(formatDateTime(new Date(sim.capTimestamp)))}</span>
+        </div>
+        <div class="gcal-controls">
+          <select id="reminderOffsetSelect">
+            <option value="24" ${state.reminderHoursBefore === 24 ? "selected" : ""}>${tr.rem24}</option>
+            <option value="12" ${state.reminderHoursBefore === 12 ? "selected" : ""}>${tr.rem12}</option>
+            <option value="6" ${state.reminderHoursBefore === 6 ? "selected" : ""}>${tr.rem6}</option>
+            <option value="0" ${state.reminderHoursBefore === 0 ? "selected" : ""}>${tr.rem0}</option>
+          </select>
+          <a class="btn btn-gcal btn-sm" href="${gcalUrl}" target="_blank" rel="noopener">${tr.btnGcal}</a>
+          <button class="btn btn-sm" id="btnIcsForecast">.ics</button>
+        </div>
+      </div>
+    `;
+
+    document.getElementById("reminderOffsetSelect").addEventListener("change", (e) => {
+      state.reminderHoursBefore = Number(e.target.value);
+      saveState();
+      renderCalendarAndForecast();
+    });
+
+    document.getElementById("btnIcsForecast").addEventListener("click", () => {
+      downloadICS(c, sim.capTimestamp, state.reminderHoursBefore);
+    });
+  }
+
+  function renderAll() {
+    applyStaticTranslations();
+    const tz = getDetectedTimezoneInfo();
+    document.getElementById("detectedTzBadge").textContent = t().tzDetected(tz.tzName, tz.utcStr);
+    document.getElementById("serverRegionSelect").value = state.tickMode;
+    document.getElementById("langSelect").value = state.lang;
+    renderCharBar();
+    renderCharForm();
+    renderCalendarAndForecast();
+    checkAllCharactersAlerts();
+  }
+
+  function updateCountdown() {
+    const now = Date.now();
+    const nextMs = getNextTickTimestamp(now);
+    const diff = Math.max(0, nextMs - now);
+
+    const h = Math.floor(diff / 3600000);
+    const m = Math.floor((diff % 3600000) / 60000);
+    const s = Math.floor((diff % 60000) / 1000);
+
+    document.getElementById("countdownText").textContent = `${pad2(h)}:${pad2(m)}:${pad2(s)}`;
+    const nextDate = new Date(nextMs);
+    document.getElementById("nextTickClock").textContent = `(${pad2(nextDate.getHours())}:${pad2(nextDate.getMinutes())})`;
+  }
+
+  function resetDeleteBtn() {
+    const btn = document.getElementById("btnDeleteChar");
+    btn.classList.remove("confirming");
+    btn.textContent = t().btnDelete;
+    if (deleteConfirmTimeout) clearTimeout(deleteConfirmTimeout);
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, m => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    }[m]));
+  }
+
+  function updateActiveCharField(field, value) {
+    const c = getActiveChar();
+    if (field !== "basicEnergy") {
+      const sim = simulateBasicEnergy(c, Date.now());
+      c.basicEnergy = sim.currentBasic;
+    }
+    c[field] = value;
+    c.updatedAt = Date.now();
+    saveState();
+    renderAll();
+  }
+
+  document.getElementById("langSelect").addEventListener("change", (e) => {
+    const newLang = e.target.value;
+    if (I18N[newLang]) {
+      state.lang = newLang;
+      saveState();
+      renderAll();
+    }
+  });
+
+  document.getElementById("charName").addEventListener("input", (e) => {
+    getActiveChar().name = e.target.value || t().unnamed;
+    getActiveChar().updatedAt = Date.now();
+    saveState();
+    renderCharBar();
+    renderCalendarAndForecast();
+  });
+
+  document.getElementById("charLevel").addEventListener("input", (e) => {
+    updateActiveCharField("level", Math.max(1, Math.min(60, Number(e.target.value) || 45)));
+  });
+
+  document.getElementById("basicEnergy").addEventListener("input", (e) => {
+    const cap = getBasicMaxCap(getActiveChar().isVip);
+    updateActiveCharField("basicEnergy", Math.max(0, Math.min(cap, Number(e.target.value) || 0)));
+  });
+
+  document.getElementById("boundEnergy").addEventListener("input", (e) => {
+    updateActiveCharField("boundEnergy", Math.max(0, Math.min(RECHARGABLE_MAX, Number(e.target.value) || 0)));
+  });
+
+  document.getElementById("cubes40").addEventListener("input", (e) => {
+    updateActiveCharField("cubes40", Math.max(0, Number(e.target.value) || 0));
+  });
+
+  document.getElementById("cubes10").addEventListener("input", (e) => {
+    updateActiveCharField("cubes10", Math.max(0, Number(e.target.value) || 0));
+  });
+
+  document.getElementById("optFree").addEventListener("click", () => updateActiveCharField("isVip", false));
+  document.getElementById("optVip").addEventListener("click", () => updateActiveCharField("isVip", true));
+
+  document.getElementById("btnDeleteChar").addEventListener("click", (e) => {
+    if (state.chars.length <= 1) return;
+    const btn = e.currentTarget;
+    if (!btn.classList.contains("confirming")) {
+      btn.classList.add("confirming");
+      btn.textContent = t().btnConfirm;
+      deleteConfirmTimeout = setTimeout(resetDeleteBtn, 3500);
+    } else {
+      state.chars = state.chars.filter(c => c.id !== state.activeId);
+      state.activeId = state.chars[0].id;
+      resetDeleteBtn();
+      saveState();
+      renderAll();
+    }
+  });
+
+  document.getElementById("btnPrevMonth").addEventListener("click", () => {
+    state.viewMonth--;
+    if (state.viewMonth < 0) { state.viewMonth = 11; state.viewYear--; }
+    saveState();
+    renderCalendarAndForecast();
+  });
+
+  document.getElementById("btnNextMonth").addEventListener("click", () => {
+    state.viewMonth++;
+    if (state.viewMonth > 11) { state.viewMonth = 0; state.viewYear++; }
+    saveState();
+    renderCalendarAndForecast();
+  });
+
+  document.getElementById("targetTime").addEventListener("change", (e) => {
+    if (e.target.value) {
+      state.selectedTime = e.target.value;
+      saveState();
+      renderCalendarAndForecast();
+    }
+  });
+
+  document.querySelectorAll("[data-time]").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const val = btn.getAttribute("data-time");
+      if (val === "now") {
+        const now = new Date();
+        state.selectedDate = toDateKey(now);
+        state.selectedTime = toTimeStr(now);
+        state.viewYear = now.getFullYear();
+        state.viewMonth = now.getMonth();
+      } else {
+        state.selectedTime = val;
+      }
+      saveState();
+      renderCalendarAndForecast();
+    });
+  });
+
+  const syncModal = document.getElementById("syncModal");
+  document.getElementById("serverRegionSelect").addEventListener("change", (e) => {
+    const val = e.target.value;
+    if (val === "custom" && !state.customAnchorMs) {
+      syncModal.classList.add("open");
+      return;
+    }
+    state.tickMode = val;
+    saveState();
+    renderAll();
+    updateCountdown();
+  });
+
+  document.getElementById("btnOpenSync").addEventListener("click", () => {
+    const diff = Math.max(0, getNextTickTimestamp(Date.now()) - Date.now());
+    document.getElementById("syncH").value = Math.floor(diff / 3600000);
+    document.getElementById("syncM").value = Math.floor((diff % 3600000) / 60000);
+    document.getElementById("syncS").value = Math.floor((diff % 60000) / 1000);
+    syncModal.classList.add("open");
+  });
+
+  document.getElementById("btnCloseSync").addEventListener("click", () => {
+    syncModal.classList.remove("open");
+    document.getElementById("serverRegionSelect").value = state.tickMode;
+  });
+
+  document.getElementById("btnApplySync").addEventListener("click", () => {
+    const h = Math.max(0, Math.min(2, Number(document.getElementById("syncH").value) || 0));
+    const m = Math.max(0, Math.min(59, Number(document.getElementById("syncM").value) || 0));
+    const s = Math.max(0, Math.min(59, Number(document.getElementById("syncS").value) || 0));
+    const remMs = (h * 3600 + m * 60 + s) * 1000;
+    state.customAnchorMs = Date.now() + remMs - TICK_MS;
+    state.tickMode = "custom";
+    saveState();
+    syncModal.classList.remove("open");
+    renderAll();
+    updateCountdown();
+  });
+
+  document.getElementById("btnResetAutoTz").addEventListener("click", () => {
+    state.tickMode = "0";
+    state.customAnchorMs = null;
+    saveState();
+    syncModal.classList.remove("open");
+    renderAll();
+    updateCountdown();
+  });
+
+  document.getElementById("bannerSelectCharBtn").addEventListener("click", () => {
+    if (alertTargetCharId) {
+      state.activeId = alertTargetCharId;
+      saveState();
+      renderAll();
+    }
+  });
+
+  document.getElementById("btnNotify").addEventListener("click", () => {
+    if (!("Notification" in window)) return;
+    try {
+      Notification.requestPermission().then(perm => {
+        document.getElementById("btnNotify").textContent =
+          perm === "granted" ? t().btnAlertsActive : t().btnAlertsBlocked;
+        if (perm === "granted") checkAllCharactersAlerts();
+      });
+    } catch (e) {
+      document.getElementById("btnNotify").textContent = t().btnAlertsUseGcal;
+    }
+  });
+
+  const backupModal = document.getElementById("backupModal");
+  document.getElementById("btnOpenBackup").addEventListener("click", () => {
+    document.getElementById("backupText").value = JSON.stringify(state, null, 2);
+    backupModal.classList.add("open");
+  });
+  document.getElementById("btnCloseBackup").addEventListener("click", () => backupModal.classList.remove("open"));
+  backupModal.addEventListener("click", (e) => { if (e.target === backupModal) backupModal.classList.remove("open"); });
+
+  document.getElementById("btnCopyBackup").addEventListener("click", () => {
+    const ta = document.getElementById("backupText");
+    ta.select();
+    try { navigator.clipboard.writeText(ta.value); } catch (e) { document.execCommand("copy"); }
+    document.getElementById("btnCopyBackup").textContent = t().btnCopied;
+    setTimeout(() => document.getElementById("btnCopyBackup").textContent = t().btnCopyCode, 2000);
+  });
+
+  document.getElementById("btnDownloadJson").addEventListener("click", () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aion2-od-backup-${toDateKey(new Date())}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  });
+
+  document.getElementById("btnRestoreBackup").addEventListener("click", () => {
+    try {
+      const parsed = JSON.parse(document.getElementById("backupText").value);
+      if (parsed && Array.isArray(parsed.chars) && parsed.chars.length > 0) {
+        state = Object.assign(defaultState(), parsed);
+        if (!I18N[state.lang]) state.lang = detectBrowserLang();
+        saveState();
+        renderAll();
+        backupModal.classList.remove("open");
+      }
+    } catch (e) {
+      document.getElementById("btnRestoreBackup").textContent = t().btnInvalidJson;
+      setTimeout(() => document.getElementById("btnRestoreBackup").textContent = t().btnRestore, 2000);
+    }
+  });
+
+  saveState();
+  renderAll();
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+  setInterval(() => {
+    renderCharForm();
+    renderCalendarAndForecast();
+    checkAllCharactersAlerts();
+  }, 60000);
+})();
+</script>
+</body>
+</html>
