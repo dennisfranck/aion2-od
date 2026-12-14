@@ -36,6 +36,22 @@
 
     .container { max-width: 1140px; margin: 0 auto; }
 
+    /* Iframe Sandbox Warning Bar */
+    .iframe-notice {
+      display: none;
+      background: rgba(56, 189, 248, 0.14);
+      border: 1px solid var(--accent);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      margin-bottom: 14px;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      font-size: 0.84rem;
+    }
+    .iframe-notice.visible { display: flex; }
+
     /* Topbar */
     .topbar {
       display: flex;
@@ -105,6 +121,8 @@
     .btn:hover { border-color: var(--accent); background: #263449; }
     .btn-primary { background: var(--accent-dark); border-color: var(--accent); color: #fff; }
     .btn-primary:hover { background: #0369a1; }
+    .btn-ok { background: #065f46; border-color: var(--ok); color: #fff; }
+    .btn-ok:hover { background: #047857; }
     .btn-gcal { background: #1d4ed8; border-color: #3b82f6; color: #fff; }
     .btn-gcal:hover { background: #1e40af; }
     .btn-danger { border-color: rgba(239,68,68,0.5); color: #fca5a5; }
@@ -405,6 +423,12 @@
 </head>
 <body>
 <div class="container">
+  <!-- IFRAME NOTICE (SÓ APARECE QUANDO EMBUTIDO NO GOOGLE SITES) -->
+  <div class="iframe-notice" id="iframeNotice">
+    <span id="iframeNoticeText">💡 Embedded mode: Google Sites blocks auto-save on F5. Open your personal auto-saving URL in a dedicated tab:</span>
+    <a class="btn btn-primary btn-sm" id="btnOpenPersonalStandalone" href="https://dennisfranck.github.io/aion2-od/" target="_blank" rel="noopener">🚀 Open My Personal Auto-Save Page</a>
+  </div>
+
   <!-- TOPBAR -->
   <div class="topbar">
     <div class="brand">
@@ -434,9 +458,9 @@
         <option value="es">🇪🇸 ES</option>
       </select>
 
+      <button class="btn btn-ok btn-sm" id="btnCopyPersonalUrl">🔗 Copy Personal Link</button>
       <button class="btn btn-sm" id="btnNotify">🔔 Alerts</button>
       <button class="btn btn-sm" id="btnOpenBackup">💾 Backup</button>
-      <a class="btn btn-sm" id="btnOpenFull" href="https://dennisfranck.github.io/aion2-od/" target="_blank" rel="noopener" title="Open standalone page">↗</a>
     </div>
   </div>
 
@@ -531,7 +555,7 @@
     <div class="panel">
       <div class="panel-title">
         <span id="calPanelTitle">📅 Basic Energy Predictive Calendar (Date + Time)</span>
-        <span style="font-size:0.74rem; color:var(--ok);" id="storageStatus">● Auto-saved</span>
+        <span style="font-size:0.74rem; color:var(--ok);" id="storageStatus">● Auto-saved in URL</span>
       </div>
 
       <div class="cal-controls">
@@ -593,7 +617,7 @@
 <div class="modal-backdrop" id="backupModal">
   <div class="modal">
     <h3 id="backupModalTitle">💾 Backup & Restore</h3>
-    <p id="backupModalDesc">Your data is saved automatically. Use the JSON below to export or restore your characters on another device:</p>
+    <p id="backupModalDesc">Your data is saved automatically in the URL and browser. Use the JSON below to export or restore on another device:</p>
     <textarea id="backupText" rows="5"></textarea>
     <div class="modal-actions">
       <button class="btn btn-sm" id="btnDownloadJson">⬇ Download .JSON</button>
@@ -606,15 +630,22 @@
 
 <script>
 (function () {
-  const STORAGE_KEY = "aion2_od_energy_v9";
-  const COOKIE_PREFIX = "aion2_od_c";
+  const BASE_PUBLIC_URL = "https://dennisfranck.github.io/aion2-od/";
+  const STORAGE_KEY = "aion2_od_energy_v10";
   const TICK_MS = 3 * 60 * 60 * 1000;
   const TICK_GAIN = 15;
   const RECHARGABLE_MAX = 2000;
+  const IS_IN_IFRAME = (function () {
+    try { return window.self !== window.top; } catch (e) { return true; }
+  })();
 
   const I18N = {
     "en": {
       locale: "en-US",
+      iframeNoticeText: "💡 You are viewing inside Google Sites (which resets iframes on F5). Open your personal auto-saving URL in a dedicated tab:",
+      btnOpenPersonalStandalone: "🚀 Open My Personal URL",
+      btnCopyPersonalUrl: "🔗 Save / Copy My URL",
+      btnCopiedPersonalUrl: "✅ Personal URL Copied!",
       appTitle: "⚡ Aion 2 — Odyle Energy Manager",
       appSubtitle: "Basic: +15 every 3h (560 Free / 840 VIP) • Rechargeable + Cubes: 2,000 max independent",
       tzDetected: (tz, utc) => `🌍 Detected timezone: ${tz} (${utc})`,
@@ -657,8 +688,8 @@
       cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubes (+${cubes}) + Rechargeable (${cur}) = <strong>${comb}</strong> (exceeds 2,000 cap by <strong>${over} Od</strong>!)</span>`,
       cubeOk: (cubes, space) => `<span>🧊 Cubes in inventory: <strong>+${cubes} Od</strong> • Free space in Rechargeable: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Basic Energy Predictive Calendar (Date + Time)",
-      storageAuto: "● Auto-saved",
-      storageTab: "● Memory mode (use Backup)",
+      storageAuto: "● Auto-saved in URL",
+      storageIframe: "● Open Personal URL to keep on F5",
       lblTargetTime: "Time:",
       btnNow: "Now",
       weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
@@ -692,7 +723,7 @@
       btnApplySync: "Apply In-Game Time",
       btnClose: "Close",
       backupModalTitle: "💾 Backup & Restore",
-      backupModalDesc: "Your data is saved automatically. Use the JSON below to export or restore your characters on another device:",
+      backupModalDesc: "Your data is saved automatically in your personal URL and browser. Use the JSON below to export or restore on another device:",
       btnDownloadJson: "⬇ Download .JSON",
       btnCopyCode: "📋 Copy JSON",
       btnCopied: "✅ Copied!",
@@ -710,6 +741,10 @@
     },
     "pt-BR": {
       locale: "pt-BR",
+      iframeNoticeText: "💡 Você está no Google Sites (que reseta iframes ao dar F5). Abra sua URL pessoal com salvamento automático na barra de endereços:",
+      btnOpenPersonalStandalone: "🚀 Abrir Minha URL Pessoal",
+      btnCopyPersonalUrl: "🔗 Salvar / Copiar Meu Link",
+      btnCopiedPersonalUrl: "✅ Link Pessoal Copiado!",
       appTitle: "⚡ Aion 2 — Gerenciador de Energia de Od",
       appSubtitle: "Básica: +15 a cada 3h (560 Free / 840 VIP) • Recarregável + Cubos: 2.000 máx. independentes",
       tzDetected: (tz, utc) => `🌍 Fuso detectado: ${tz} (${utc})`,
@@ -752,8 +787,8 @@
       cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubos (+${cubes}) + Recarregável (${cur}) = <strong>${comb}</strong> (excede o teto de 2.000 em <strong>${over} Od</strong>!)</span>`,
       cubeOk: (cubes, space) => `<span>🧊 Cubos em estoque: <strong>+${cubes} Od</strong> • Espaço livre na Recarregável: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Calendário Preditivo da Energia Básica (Data + Horário)",
-      storageAuto: "● Salvo automaticamente",
-      storageTab: "● Modo memória (use Backup)",
+      storageAuto: "● Salvo automaticamente na URL",
+      storageIframe: "● Abra sua URL Pessoal para manter no F5",
       lblTargetTime: "Horário:",
       btnNow: "Agora",
       weekdays: ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"],
@@ -787,7 +822,7 @@
       btnApplySync: "Aplicar Tempo do Jogo",
       btnClose: "Fechar",
       backupModalTitle: "💾 Backup e Restauração",
-      backupModalDesc: "Seus dados ficam salvos automaticamente. Use o JSON abaixo para exportar ou restaurar seus personagens em outro dispositivo:",
+      backupModalDesc: "Seus dados são salvos automaticamente na sua URL pessoal e no navegador. Use o JSON abaixo para exportar ou restaurar em outro dispositivo:",
       btnDownloadJson: "⬇ Baixar .JSON",
       btnCopyCode: "📋 Copiar JSON",
       btnCopied: "✅ Copiado!",
@@ -805,6 +840,10 @@
     },
     "es": {
       locale: "es-ES",
+      iframeNoticeText: "💡 Estás viendo esto dentro de Google Sites (que reinicia iframes al pulsar F5). Abre tu URL personal con autoguardado en una pestaña propia:",
+      btnOpenPersonalStandalone: "🚀 Abrir Mi URL Personal",
+      btnCopyPersonalUrl: "🔗 Guardar / Copiar Mi Link",
+      btnCopiedPersonalUrl: "✅ ¡Link Personal Copiado!",
       appTitle: "⚡ Aion 2 — Gestor de Energía de Od",
       appSubtitle: "Básica: +15 cada 3h (560 Free / 840 VIP) • Recargable + Cubos: 2.000 máx. independientes",
       tzDetected: (tz, utc) => `🌍 Zona horaria detectada: ${tz} (${utc})`,
@@ -847,8 +886,8 @@
       cubeOverflow: (cubes, cur, comb, over) => `<span style="color:var(--warn);">⚠️ Cubos (+${cubes}) + Recargable (${cur}) = <strong>${comb}</strong> (¡supera el límite de 2.000 por <strong>${over} Od</strong>!)</span>`,
       cubeOk: (cubes, space) => `<span>🧊 Cubos en inventario: <strong>+${cubes} Od</strong> • Espacio libre en Recargable: <strong>${space} Od</strong></span>`,
       calPanelTitle: "📅 Calendario Predictivo de Energía Básica (Fecha + Hora)",
-      storageAuto: "● Guardado automático",
-      storageTab: "● Modo memoria (usa Respaldo)",
+      storageAuto: "● Guardado automático en URL",
+      storageIframe: "● Abre tu URL Personal para conservar en F5",
       lblTargetTime: "Hora:",
       btnNow: "Ahora",
       weekdays: ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
@@ -882,7 +921,7 @@
       btnApplySync: "Aplicar Tiempo del Juego",
       btnClose: "Cerrar",
       backupModalTitle: "💾 Respaldo y Restauración",
-      backupModalDesc: "Tus datos se guardan automáticamente. Usa el JSON de abajo para exportar o restaurar tus personajes en otro dispositivo:",
+      backupModalDesc: "Tus datos se guardan automáticamente en tu URL personal y en el navegador. Usa el JSON de abajo para exportar o restaurar en otro dispositivo:",
       btnDownloadJson: "⬇ Descargar .JSON",
       btnCopyCode: "📋 Copiar JSON",
       btnCopied: "✅ ¡Copiado!",
@@ -991,9 +1030,9 @@
     };
   }
 
-  // Serialização compacta para Cookies Particionados (CHIPS) — sobrevive a F5 dentro do Google Sites
-  function toCompactPayload(obj) {
-    return JSON.stringify({
+  // Codificação compacta UTF-8 Base64URL para a URL pessoal (#d=...)
+  function encodeStateToHash(obj) {
+    const compact = {
       l: obj.lang,
       a: obj.activeId,
       m: obj.tickMode,
@@ -1010,137 +1049,103 @@
         c1: ch.cubes10,
         u: ch.updatedAt
       }))
-    });
+    };
+    const bytes = new TextEncoder().encode(JSON.stringify(compact));
+    let bin = "";
+    for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+    return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
   }
 
-  function fromCompactPayload(jsonStr) {
-    const compact = JSON.parse(jsonStr);
-    if (!compact || !Array.isArray(compact.c) || compact.c.length === 0) return null;
-    const base = defaultState();
-    return Object.assign(base, {
-      lang: I18N[compact.l] ? compact.l : base.lang,
-      activeId: compact.a || compact.c[0].i,
-      tickMode: compact.m || "0",
-      customAnchorMs: compact.ca || null,
-      reminderHoursBefore: typeof compact.rh === "number" ? compact.rh : 24,
-      chars: compact.c.map(ch => ({
-        id: ch.i,
-        name: ch.n,
-        level: ch.lv || 45,
-        isVip: Boolean(ch.v),
-        basicEnergy: Number(ch.b) || 0,
-        boundEnergy: Number(ch.r) || 0,
-        cubes40: Number(ch.c4) || 0,
-        cubes10: Number(ch.c1) || 0,
-        updatedAt: Number(ch.u) || Date.now()
-      }))
-    });
-  }
-
-  function savePartitionedCookies(obj) {
+  function decodeStateFromHash(hashParam) {
     try {
-      const encoded = encodeURIComponent(toCompactPayload(obj));
-      const chunkSize = 3200;
-      const totalChunks = Math.ceil(encoded.length / chunkSize);
-      const attrs = "; Path=/; Max-Age=31536000; SameSite=None; Secure; Partitioned";
-      const fallbackAttrs = "; Path=/; Max-Age=31536000; SameSite=None; Secure";
+      let b64 = hashParam.replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const compact = JSON.parse(new TextDecoder().decode(bytes));
+      if (!compact || !Array.isArray(compact.c) || compact.c.length === 0) return null;
 
-      for (let i = 0; i < totalChunks; i++) {
-        const chunk = encoded.slice(i * chunkSize, (i + 1) * chunkSize);
-        document.cookie = `${COOKIE_PREFIX}_${i}=${chunk}${attrs}`;
-        if (!document.cookie.includes(`${COOKIE_PREFIX}_${i}=`)) {
-          document.cookie = `${COOKIE_PREFIX}_${i}=${chunk}${fallbackAttrs}`;
-        }
-      }
-      // Limpa chunks antigos excedentes
-      for (let j = totalChunks; j < 10; j++) {
-        document.cookie = `${COOKIE_PREFIX}_${j}=; Path=/; Max-Age=0; SameSite=None; Secure; Partitioned`;
-        document.cookie = `${COOKIE_PREFIX}_${j}=; Path=/; Max-Age=0; SameSite=None; Secure`;
-      }
-      return document.cookie.includes(`${COOKIE_PREFIX}_0=`);
-    } catch (e) {
-      return false;
-    }
-  }
-
-  function loadPartitionedCookies() {
-    try {
-      if (!document.cookie) return null;
-      const parts = document.cookie.split(";").map(s => s.trim());
-      const map = {};
-      for (const p of parts) {
-        if (p.startsWith(COOKIE_PREFIX + "_")) {
-          const eq = p.indexOf("=");
-          if (eq > -1) {
-            const idx = Number(p.slice((COOKIE_PREFIX + "_").length, eq));
-            map[idx] = p.slice(eq + 1);
-          }
-        }
-      }
-      let joined = "";
-      for (let i = 0; i < 10; i++) {
-        if (map[i] !== undefined) joined += map[i];
-        else break;
-      }
-      if (!joined) return null;
-      return fromCompactPayload(decodeURIComponent(joined));
+      const base = defaultState();
+      return Object.assign(base, {
+        lang: I18N[compact.l] ? compact.l : base.lang,
+        activeId: compact.a || compact.c[0].i,
+        tickMode: compact.m || "0",
+        customAnchorMs: compact.ca || null,
+        reminderHoursBefore: typeof compact.rh === "number" ? compact.rh : 24,
+        chars: compact.c.map(ch => ({
+          id: ch.i,
+          name: ch.n,
+          level: ch.lv || 45,
+          isVip: Boolean(ch.v),
+          basicEnergy: Number(ch.b) || 0,
+          boundEnergy: Number(ch.r) || 0,
+          cubes40: Number(ch.c4) || 0,
+          cubes10: Number(ch.c1) || 0,
+          updatedAt: Number(ch.u) || Date.now()
+        }))
+      });
     } catch (e) {
       return null;
     }
   }
 
-  function loadState() {
-    const candidates = [];
+  function getPersonalFullUrl(obj) {
+    const encoded = encodeStateToHash(obj);
+    return `${BASE_PUBLIC_URL}#d=${encoded}`;
+  }
 
+  function loadState() {
+    // 1. Prioridade máxima: URL pessoal (#d=...)
+    try {
+      const hash = window.location.hash || "";
+      const match = hash.match(/[#&]d=([A-Za-z0-9\-_]+)/);
+      if (match && match[1]) {
+        const fromUrl = decodeStateFromHash(match[1]);
+        if (fromUrl) return fromUrl;
+      }
+    } catch (e) {}
+
+    // 2. Fallback: localStorage (quando aberto fora do iframe)
     try {
       const ls = window.localStorage.getItem(STORAGE_KEY);
-      if (ls) candidates.push(JSON.parse(ls));
+      if (ls) {
+        const parsed = JSON.parse(ls);
+        if (parsed && Array.isArray(parsed.chars) && parsed.chars.length > 0) {
+          const merged = Object.assign(defaultState(), parsed);
+          if (!I18N[merged.lang]) merged.lang = detectBrowserLang();
+          return merged;
+        }
+      }
     } catch (e) {}
-
-    try {
-      const ss = window.sessionStorage.getItem(STORAGE_KEY);
-      if (ss) candidates.push(JSON.parse(ss));
-    } catch (e) {}
-
-    const fromCookie = loadPartitionedCookies();
-    if (fromCookie) candidates.push(fromCookie);
-
-    const valid = candidates.filter(p => p && Array.isArray(p.chars) && p.chars.length > 0);
-    if (valid.length > 0) {
-      valid.sort((a, b) => {
-        const maxA = Math.max(...a.chars.map(c => c.updatedAt || 0));
-        const maxB = Math.max(...b.chars.map(c => c.updatedAt || 0));
-        return maxB - maxA;
-      });
-      const chosen = Object.assign(defaultState(), valid[0]);
-      if (!I18N[chosen.lang]) chosen.lang = detectBrowserLang();
-      return chosen;
-    }
 
     return defaultState();
   }
 
   function saveState() {
     const serialized = JSON.stringify(state);
-    let persistentOk = false;
+    const encoded = encodeStateToHash(state);
+    const personalUrl = `${BASE_PUBLIC_URL}#d=${encoded}`;
+
+    // Atualiza automaticamente a URL da janela atual a cada edição!
+    try {
+      window.history.replaceState(null, "", `#d=${encoded}`);
+    } catch (e) {
+      try { window.location.hash = `d=${encoded}`; } catch (e2) {}
+    }
+
+    // Atualiza também o link do botão de abrir página pessoal
+    const standaloneBtn = document.getElementById("btnOpenPersonalStandalone");
+    if (standaloneBtn) standaloneBtn.href = personalUrl;
 
     try {
       window.localStorage.setItem(STORAGE_KEY, serialized);
-      persistentOk = true;
     } catch (e) {}
-
-    try {
-      window.sessionStorage.setItem(STORAGE_KEY, serialized);
-    } catch (e) {}
-
-    if (savePartitionedCookies(state)) {
-      persistentOk = true;
-    }
 
     const statusEl = document.getElementById("storageStatus");
     if (statusEl) {
-      statusEl.textContent = persistentOk ? t().storageAuto : t().storageTab;
-      statusEl.style.color = persistentOk ? "var(--ok)" : "var(--warn)";
+      statusEl.textContent = IS_IN_IFRAME ? t().storageIframe : t().storageAuto;
+      statusEl.style.color = IS_IN_IFRAME ? "var(--warn)" : "var(--ok)";
     }
   }
 
@@ -1283,6 +1288,14 @@
     document.documentElement.lang = state.lang;
     document.title = tr.appTitle.replace(/^⚡\s*/, "");
 
+    const notice = document.getElementById("iframeNotice");
+    if (IS_IN_IFRAME) {
+      notice.classList.add("visible");
+      document.getElementById("iframeNoticeText").textContent = tr.iframeNoticeText;
+      document.getElementById("btnOpenPersonalStandalone").textContent = tr.btnOpenPersonalStandalone;
+    }
+
+    document.getElementById("btnCopyPersonalUrl").textContent = tr.btnCopyPersonalUrl;
     document.getElementById("appTitle").textContent = tr.appTitle;
     document.getElementById("appSubtitle").textContent = tr.appSubtitle;
     document.getElementById("nextTickLabel").textContent = tr.nextTickLabel;
@@ -1662,6 +1675,23 @@
     saveState();
     renderAll();
   }
+
+  document.getElementById("btnCopyPersonalUrl").addEventListener("click", () => {
+    const personalUrl = getPersonalFullUrl(state);
+    try {
+      navigator.clipboard.writeText(personalUrl);
+    } catch (e) {
+      const tmp = document.createElement("input");
+      tmp.value = personalUrl;
+      document.body.appendChild(tmp);
+      tmp.select();
+      document.execCommand("copy");
+      document.body.removeChild(tmp);
+    }
+    const btn = document.getElementById("btnCopyPersonalUrl");
+    btn.textContent = t().btnCopiedPersonalUrl;
+    setTimeout(() => { btn.textContent = t().btnCopyPersonalUrl; }, 2500);
+  });
 
   document.getElementById("langSelect").addEventListener("change", (e) => {
     const newLang = e.target.value;
